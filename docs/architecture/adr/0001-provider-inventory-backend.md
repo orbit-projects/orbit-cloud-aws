@@ -9,7 +9,7 @@ The provider adapter implements the shared `orbit-cloud` read-only inventory pro
 
 ## Decision
 
-Use the async aiobotocore Resource Explorer client with a caller-supplied view ARN. The adapter may only call Search; it must not create indexes or views. Scope must equal the configured view ARN; provider filters are constructed from validated identifiers. The adapter uses the ambient AWS SDK credential chain, and operators grant GetView/Search for the selected view.
+Use the async aiobotocore Resource Explorer client with a caller-supplied view ARN. The adapter may only call Search; it must not create indexes or views. Scope must equal the configured view ARN; provider filters are constructed from validated identifiers. The adapter uses the ambient AWS SDK credential chain and requires `resource-explorer-2:Search` for the selected view. It does not call `GetView`; view setup or inspection belongs to a separate administrative identity.
 
 ## Consequences
 
