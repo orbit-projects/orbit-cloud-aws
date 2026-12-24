@@ -19,3 +19,25 @@ The current local quality matrix passes on CPython 3.11, 3.12, 3.13, and 3.14: a
 lint and format checks, strict mypy, and wheel/sdist builds pass on each interpreter. These checks
 use a fake Resource Explorer client; they do not verify AWS permissions, service availability, or
 hosted CI.
+
+## Release readiness
+
+Before publishing a release, verify the candidate source, SDK dependency set, and artifacts:
+
+- Require hosted Python 3.11–3.14 CI, dependency audit, and wheel/source builds on the exact release
+  commit. Inspect package metadata and archive contents; do not use the local fake-client matrix as
+  hosted or service evidence.
+- Check supported `aiobotocore` and botocore constraints against the Resource Explorer Search API
+  request, response, timeout, and async client lifecycle used here. Keep SDK bounds in sync with
+  the contract compatibility evidence.
+- Preserve fake-backed coverage for ARN/scope matching, provider filter translation, page-size and
+  continuation-token behavior, partial provider errors, cancellation, timeout/concurrency bounds,
+  and client cleanup. Confirm provider-specific behavior remains explicit in the public docs.
+- Review least-privilege `GetView` and `Search` access, Resource Explorer view/index prerequisites,
+  region and filter coverage, and the meaning of partial or eventually consistent results. The
+  adapter does not configure indexes or establish complete account inventory.
+- Treat resource identifiers, scopes, and page tokens as potentially sensitive. Verify examples,
+  error mapping, and logs do not expose raw provider payloads or sensitive values.
+- Confirm changelog, supported Python range, package metadata, and alpha status match the release
+  candidate. Any live inventory check must be separately opted in and use a dedicated non-production
+  account and view.
