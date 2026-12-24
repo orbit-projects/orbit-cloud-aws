@@ -4,6 +4,8 @@ All notable changes to `orbit-cloud-aws` are recorded here. This project is in a
 
 ## Unreleased
 
+- Install the built wheel and source distribution into isolated targets and import the installed
+  package in CI.
 - Document local workspace installation because the Cloud capability and AWS adapter are not
   available on public PyPI.
 

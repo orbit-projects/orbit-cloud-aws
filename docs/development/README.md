@@ -25,8 +25,9 @@ hosted CI.
 Before publishing a release, verify the candidate source, SDK dependency set, and artifacts:
 
 - Require hosted Python 3.11–3.14 CI, dependency audit, and wheel/source builds on the exact release
-  commit. Inspect package metadata and archive contents; do not use the local fake-client matrix as
-  hosted or service evidence.
+  commit. CI installs each built archive into a separate temporary target without resolving
+  dependencies and verifies imports from both. Inspect package metadata and archive contents; do
+  not use the local fake-client matrix as hosted or service evidence.
 - Check supported `aiobotocore` and botocore constraints against the Resource Explorer Search API
   request, response, timeout, and async client lifecycle used here. Keep SDK bounds in sync with
   the contract compatibility evidence.
