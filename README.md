@@ -10,8 +10,10 @@ this alpha adapter.
 
 ## Install
 
+From the Orbit workspace root, install the capability and AWS adapter:
+
 ```bash
-python -m pip install orbit-cloud orbit-cloud-aws
+python -m pip install -e ./orbit-cloud -e ./orbit-cloud-aws
 ```
 
 ## Use
