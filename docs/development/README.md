@@ -34,9 +34,10 @@ Before publishing a release, verify the candidate source, SDK dependency set, an
 - Preserve fake-backed coverage for ARN/scope matching, provider filter translation, page-size and
   continuation-token behavior, partial provider errors, cancellation, timeout/concurrency bounds,
   and client cleanup. Confirm provider-specific behavior remains explicit in the public docs.
-- Review least-privilege `GetView` and `Search` access, Resource Explorer view/index prerequisites,
-  region and filter coverage, and the meaning of partial or eventually consistent results. The
-  adapter does not configure indexes or establish complete account inventory.
+- Review least-privilege `Search` access for the selected view, Resource Explorer view/index
+  prerequisites, region and filter coverage, and the meaning of partial or eventually consistent
+  results. Keep any `GetView` permission used for separate view setup or inspection out of the
+  workload identity. The adapter does not configure indexes or establish complete account inventory.
 - Treat resource identifiers, scopes, and page tokens as potentially sensitive. Verify examples,
   error mapping, and logs do not expose raw provider payloads or sensitive values.
 - Confirm changelog, supported Python range, package metadata, and alpha status match the release

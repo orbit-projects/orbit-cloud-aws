@@ -47,7 +47,7 @@ The provider owns its async client and closes it during `aclose()`. Calls are bo
 
 ## Provider setup and limits
 
-Configure a Resource Explorer view in AWS and grant the workload identity only `resource-explorer-2:GetView` and `resource-explorer-2:Search` for that view. The configured `view_arn` and query scope must match. This adapter never creates or changes indexes or views. AWS search can be partial or eventually consistent depending on view/index setup and permissions.
+Configure a Resource Explorer view in AWS and grant the workload identity `resource-explorer-2:Search` for that view. This adapter does not call `GetView`; keep permissions for view setup or inspection in a separate administrative identity. The configured `view_arn` and query scope must match. This adapter never creates or changes indexes or views. AWS search can be partial or eventually consistent depending on view/index setup and permissions.
 
 Resource Explorer has provider-specific indexing, view filters, region coverage, and permission behavior. Search filters are translated to Resource Explorer filter syntax. An AWS response containing provider-reported errors sets `partial=True`. The adapter does not enable indexes, configure cross-region replication, inspect IAM, or provide all account inventory as a compliance guarantee.
 
