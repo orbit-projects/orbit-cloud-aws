@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 from aiobotocore.config import AioConfig
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from orbit_cloud import CloudInventoryQuery, CloudOperationError
 
 from orbit_cloud_aws import AWSCloudInventory, AWSCloudInventoryConfig
@@ -244,6 +244,28 @@ async def test_provider_error_is_sanitized_and_retry_classified() -> None:
     assert caught.value.code == "throttled"
     assert caught.value.retryable is True
     assert "secret detail" not in str(caught.value)
+    await provider.aclose()
+
+
+@pytest.mark.parametrize(
+    ("failure", "retryable"),
+    [
+        (NoCredentialsError(), False),
+        (EndpointConnectionError(endpoint_url="https://resource-explorer-2.example"), True),
+    ],
+)
+@pytest.mark.asyncio
+async def test_sdk_failures_are_retryable_only_for_transport_errors(
+    failure: Exception, retryable: bool
+) -> None:
+    client = FakeClient()
+    client.failure = failure
+    provider = make_provider(client)
+
+    with pytest.raises(CloudOperationError) as caught:
+        await provider.list_resources(CloudInventoryQuery(scope=VIEW))
+
+    assert caught.value.retryable is retryable
     await provider.aclose()
 
 
