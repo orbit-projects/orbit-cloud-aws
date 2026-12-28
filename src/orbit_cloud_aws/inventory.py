@@ -22,7 +22,12 @@ from typing import Any, Protocol, cast
 
 from aiobotocore.config import AioConfig
 from aiobotocore.session import get_session
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import (
+    BotoCoreError,
+    ClientError,
+    EndpointConnectionError,
+    HTTPClientError,
+)
 from orbit_cloud import (
     CloudConfigurationError,
     CloudInventoryPage,
@@ -168,11 +173,9 @@ class AWSCloudInventory:
             ):
                 raise ValueError("invalid partial-result metadata")
             count = response.get("Count", {})
-            if not isinstance(count, Mapping):
+            if not isinstance(count, Mapping) or not isinstance(count.get("Complete"), bool):
                 raise ValueError("invalid result count metadata")
             complete = count.get("Complete")
-            if complete is not None and not isinstance(complete, bool):
-                raise ValueError("invalid result count metadata")
             return CloudInventoryPage(
                 resources=resources,
                 next_page_token=next_token,
@@ -260,7 +263,9 @@ def _optional_string(row: Mapping[str, Any], key: str) -> str | None:
 
 def _map_aws_error(exc: Exception) -> CloudOperationError:
     code = "provider-failure"
-    retryable = isinstance(exc, BotoCoreError)
+    # BotoCoreError also covers local failures such as missing credentials and
+    # invalid request parameters. Only transport failures can recover by retrying.
+    retryable = isinstance(exc, (EndpointConnectionError, HTTPClientError))
     if isinstance(exc, ClientError):
         response = exc.response
         error = response.get("Error", {}) if isinstance(response, Mapping) else {}
