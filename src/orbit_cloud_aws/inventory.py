@@ -168,11 +168,9 @@ class AWSCloudInventory:
             ):
                 raise ValueError("invalid partial-result metadata")
             count = response.get("Count", {})
-            if not isinstance(count, Mapping):
+            if not isinstance(count, Mapping) or not isinstance(count.get("Complete"), bool):
                 raise ValueError("invalid result count metadata")
             complete = count.get("Complete")
-            if complete is not None and not isinstance(complete, bool):
-                raise ValueError("invalid result count metadata")
             return CloudInventoryPage(
                 resources=resources,
                 next_page_token=next_token,
