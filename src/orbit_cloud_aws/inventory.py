@@ -22,7 +22,12 @@ from typing import Any, Protocol, cast
 
 from aiobotocore.config import AioConfig
 from aiobotocore.session import get_session
-from botocore.exceptions import BotoCoreError, ClientError, HTTPClientError
+from botocore.exceptions import (
+    BotoCoreError,
+    ClientError,
+    EndpointConnectionError,
+    HTTPClientError,
+)
 from orbit_cloud import (
     CloudConfigurationError,
     CloudInventoryPage,
@@ -260,7 +265,7 @@ def _map_aws_error(exc: Exception) -> CloudOperationError:
     code = "provider-failure"
     # BotoCoreError also covers local failures such as missing credentials and
     # invalid request parameters. Only transport failures can recover by retrying.
-    retryable = isinstance(exc, HTTPClientError)
+    retryable = isinstance(exc, (EndpointConnectionError, HTTPClientError))
     if isinstance(exc, ClientError):
         response = exc.response
         error = response.get("Error", {}) if isinstance(response, Mapping) else {}
