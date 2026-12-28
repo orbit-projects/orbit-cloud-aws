@@ -4,6 +4,7 @@ All notable changes to `orbit-cloud-aws` are recorded here. This project is in a
 
 ## Unreleased
 
+- Remove stale local test, lint, type-check, and build results from the development guide.
 - Correct the workload IAM guidance to require only Resource Explorer `Search` for this adapter.
 - Install the built wheel and source distribution into isolated targets and import the installed
   package in CI.
