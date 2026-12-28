@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 from aiobotocore.config import AioConfig
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from orbit_cloud import CloudInventoryQuery, CloudOperationError
 
 from orbit_cloud_aws import AWSCloudInventory, AWSCloudInventoryConfig
@@ -29,7 +29,7 @@ VIEW = "arn:aws:resource-explorer-2:us-east-1:123456789012:view/Inventory/unique
 
 class FakeClient:
     def __init__(self, response: Mapping[str, Any] | None = None) -> None:
-        self.response = response or {"Resources": []}
+        self.response = response or {"Resources": [], "Count": {"Complete": True}}
         self.request: dict[str, Any] | None = None
         self.closed = False
         self.started = asyncio.Event()
@@ -151,6 +151,7 @@ async def test_search_translates_common_filters_and_normalizes_metadata() -> Non
                     "Properties": [{"Name": "secret-like-untrusted-provider-data"}],
                 }
             ],
+            "Count": {"Complete": True},
             "NextToken": "opaque-next-page-token",
         }
     )
@@ -194,7 +195,13 @@ async def test_scope_is_bound_to_configured_view_without_calling_provider() -> N
 
 @pytest.mark.asyncio
 async def test_partial_results_and_cursor_are_returned() -> None:
-    client = FakeClient({"Resources": [], "Errors": [{"ErrorCode": "AccessDenied"}]})
+    client = FakeClient(
+        {
+            "Resources": [],
+            "Count": {"Complete": True},
+            "Errors": [{"ErrorCode": "AccessDenied"}],
+        }
+    )
     provider = make_provider(client)
 
     page = await provider.list_resources(CloudInventoryQuery(scope=VIEW, page_token="cursor"))
@@ -218,11 +225,24 @@ async def test_incomplete_count_marks_page_partial() -> None:
 
 @pytest.mark.asyncio
 async def test_invalid_error_metadata_fails_closed() -> None:
-    client = FakeClient({"Resources": [], "Errors": "provider payload"})
+    client = FakeClient(
+        {"Resources": [], "Count": {"Complete": True}, "Errors": "provider payload"}
+    )
     provider = make_provider(client)
 
     with pytest.raises(CloudOperationError, match="invalid resource metadata"):
         await provider.list_resources(CloudInventoryQuery(scope=VIEW))
+    await provider.aclose()
+
+
+@pytest.mark.asyncio
+async def test_missing_required_count_metadata_fails_closed() -> None:
+    client = FakeClient({"Resources": []})
+    provider = make_provider(client)
+
+    with pytest.raises(CloudOperationError, match="invalid resource metadata"):
+        await provider.list_resources(CloudInventoryQuery(scope=VIEW))
+
     await provider.aclose()
 
 
@@ -247,9 +267,33 @@ async def test_provider_error_is_sanitized_and_retry_classified() -> None:
     await provider.aclose()
 
 
+@pytest.mark.parametrize(
+    ("failure", "retryable"),
+    [
+        (NoCredentialsError(), False),
+        (EndpointConnectionError(endpoint_url="https://resource-explorer-2.example"), True),
+    ],
+)
+@pytest.mark.asyncio
+async def test_sdk_failures_are_retryable_only_for_transport_errors(
+    failure: Exception, retryable: bool
+) -> None:
+    client = FakeClient()
+    client.failure = failure
+    provider = make_provider(client)
+
+    with pytest.raises(CloudOperationError) as caught:
+        await provider.list_resources(CloudInventoryQuery(scope=VIEW))
+
+    assert caught.value.retryable is retryable
+    await provider.aclose()
+
+
 @pytest.mark.asyncio
 async def test_invalid_provider_record_fails_closed() -> None:
-    client = FakeClient({"Resources": [{"ResourceType": "ec2:instance"}]})
+    client = FakeClient(
+        {"Resources": [{"ResourceType": "ec2:instance"}], "Count": {"Complete": True}}
+    )
     provider = make_provider(client)
 
     with pytest.raises(CloudOperationError, match="invalid resource metadata"):
